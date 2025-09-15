@@ -1,0 +1,469 @@
+/// Prisma 클라이언트 생성기 설정 / Cấu hình tạo Prisma client
+generator client {
+  provider = "prisma-client-js" /// JavaScript 클라이언트 생성 / Tạo client JavaScript
+}
+
+/// 데이터베이스 연결 설정 / Cấu hình kết nối cơ sở dữ liệu
+datasource db {
+  provider = "postgresql" /// PostgreSQL 데이터베이스 사용 / Sử dụng cơ sở dữ liệu PostgreSQL
+  url      = env("DATABASE_URL") /// 데이터베이스 연결 URL / URL kết nối cơ sở dữ liệu
+}
+
+/// 사용자 / Người dùng
+model User {
+  id           Int      @id @default(autoincrement()) /// 사용자 고유 ID / ID người dùng
+  name         String? /// 사용자 이름 / Tên người dùng
+  email        String   @unique /// 이메일 주소 / Địa chỉ email
+  password     String? /// 비밀번호 해시 / Mật khẩu (hash)
+  language     String   @default("ko") /// 사용 언어 (ko/vi/en) / Ngôn ngữ sử dụng (ko/vi/en)
+  verify_email String? /// 이메일 인증 코드 / Mã xác thực email
+  provider     String? /// 소셜 로그인 제공자 (google, facebook, kakao) / Nhà cung cấp MXH (google, facebook, kakao)
+  provider_id  String? /// 소셜 로그인 사용자 ID / UID MXH
+  created_at   DateTime @default(now()) /// 계정 생성일 / Ngày tạo tài khoản
+  updated_at   DateTime @updatedAt /// 마지막 수정일 / Ngày cập nhật cuối
+
+  profiles            UserProfile[] /// 사용자 프로필 목록 / Danh sách hồ sơ người dùng
+  savedCards          SavedCard[] /// 저장된 명함 목록 / Danh sách danh thiếp đã lưu
+  chatRooms           ChatRoom[]             @relation("ChatRoomCreator") /// 생성한 채팅방 목록 / Danh sách phòng chat đã tạo
+  roomMembers         ChatRoomMember[] /// 참여한 채팅방 멤버십 / Thành viên phòng chat
+  messages            Message[]              @relation("MessageSender") /// 보낸 메시지 목록 / Danh sách tin nhắn đã gửi
+  messageReads        MessageRead[] /// 읽은 메시지 기록 / Lịch sử tin nhắn đã đọc
+  notifications       Notification[] /// 알림 목록 / Danh sách thông báo
+  systemNotifs        SystemNotification[]   @relation("SystemCreatedBy") /// 생성한 시스템 알림 / Thông báo hệ thống đã tạo
+  locations           Location[] /// 위치 기록 / Lịch sử vị trí
+  aiScores            AiProfileScore[] /// AI 프로필 점수 / Điểm hồ sơ AI
+  searchLogs          SearchLog[] /// 검색 기록 / Lịch sử tìm kiếm
+  profileViews        ProfileViewLog[] /// 프로필 조회 기록 / Lịch sử xem hồ sơ
+  activities          UserActivityLog[] /// 사용자 활동 기록 / Lịch sử hoạt động người dùng
+  devices             UserDevice[] /// 등록된 디바이스 / Thiết bị đã đăng ký
+  qrScans             QrScanLog[]            @relation("QrScanner") /// QR 스캔 기록 / Lịch sử quét QR
+  profileVers         ProfileVersion[] /// 프로필 버전 기록 / Lịch sử phiên bản hồ sơ
+  reportsSent         Report[]               @relation("Reporter") /// 신고한 내역 / Lịch sử báo cáo
+  reportsRecv         Report[]               @relation("Reported") /// 신고받은 내역 / Lịch sử bị báo cáo
+  verifications       UserVerification[] /// 인증 요청 / Yêu cầu xác thực
+  companies           Company[]              @relation("CompanyCreatedBy") /// 생성한 회사 / Công ty đã tạo
+  companyMember       CompanyMember[] /// 참여한 회사 멤버십 / Thành viên công ty
+  relationships       UserRelationship[]     @relation("RelUser") /// 사용자 관계 (from) / Mối quan hệ người dùng (từ)
+  targetRelationships UserRelationship[]     @relation("RelTarget") /// 사용자 관계 (to) / Mối quan hệ người dùng (đến)
+  accessRequestsSent  ProfileAccessRequest[] @relation("Requester") /// 보낸 접근 요청 / Yêu cầu truy cập đã gửi
+  accessRequestsRecv  ProfileAccessRequest[] @relation("Owner") /// 받은 접근 요청 / Yêu cầu truy cập đã nhận
+}
+
+/// 프로필 / Hồ sơ
+model UserProfile {
+  id      Int  @id @default(autoincrement()) /// 프로필 고유 ID / ID hồ sơ
+  user_id Int /// 사용자 ID / ID người dùng
+  user    User @relation(fields: [user_id], references: [id]) /// 사용자 관계 / Mối quan hệ người dùng
+
+  name      String /// 이름 / Tên
+  name_en   String? /// 영어 이름 / Tên tiếng Anh
+  phone     String? /// 전화번호 / Số điện thoại
+  email     String? /// 이메일 / Email
+  address   String? /// 주소 / Địa chỉ
+  country   String? /// 국가 / Quốc gia
+  latitude  Float? /// 위도 / Vĩ độ
+  longitude Float? /// 경도 / Kinh độ
+
+  position         String? /// 직책 / Chức vụ
+  department       String? /// 부서 / Phòng ban
+  company_name     String? /// 회사명 / Tên công ty
+  business_type    String? /// 업종 / Loại hình kinh doanh
+  business_address String? /// 사업장 주소 / Địa chỉ kinh doanh
+  fax              String? /// 팩스 / Fax
+  website          String? /// 웹사이트 / Trang web
+
+  facebook  String? /// 페이스북 / Facebook
+  instagram String? /// 인스타그램 / Instagram
+  linkedin  String? /// 링크드인 / LinkedIn
+  kakao     String? /// 카카오톡 / KakaoTalk
+  wechat    String? /// 위챗 / WeChat
+  github    String? /// 깃허브 / GitHub
+  twitter   String? /// 트위터 / Twitter
+
+  profile_image      String? /// 프로필 이미지 URL / URL hình ảnh hồ sơ
+  card_theme         String? /// 명함 테마 / Chủ đề danh thiếp
+  shareable_link     String? /// 공유 가능한 링크 / Liên kết có thể chia sẻ
+  qr_code_url        String? /// QR 코드 URL / URL mã QR
+  description        String? /// 자기소개 / Mô tả bản thân
+  custom_fields      Json? /// 사용자 정의 필드 / Trường tùy chỉnh
+  profile_visibility ProfileVisibility @default(public) /// 프로필 공개 설정 / Cài đặt hiển thị hồ sơ
+
+  view_count             Int         @default(0) /// 조회수 / Số lượt xem
+  scan_count             Int         @default(0) /// 스캔수 / Số lượt quét
+  last_active_at         DateTime? /// 마지막 활동일 / Lần hoạt động cuối
+  is_verified            Boolean     @default(false) /// 인증 여부 / Trạng thái xác thực
+  show_on_search         Boolean     @default(true) /// 검색 노출 여부 / Hiển thị trong tìm kiếm
+  allow_contact_requests Boolean     @default(true) /// 연락 요청 허용 / Cho phép yêu cầu liên hệ
+  profile_type           ProfileType @default(personal) /// 프로필 유형 / Loại hồ sơ
+
+  company_id Int? /// 회사 ID / ID công ty
+  company    Company? @relation(fields: [company_id], references: [id]) /// 회사 관계 / Mối quan hệ công ty
+
+  created_at DateTime @default(now()) /// 프로필 생성일 / Ngày tạo hồ sơ
+  updated_at DateTime @updatedAt /// 마지막 수정일 / Ngày cập nhật cuối
+
+  savedBy        SavedCard[] /// 저장된 명함 / Danh thiếp đã lưu
+  accessRequests ProfileAccessRequest[] /// 접근 요청 / Yêu cầu truy cập
+  viewLogs       ProfileViewLog[] /// 조회 기록 / Lịch sử xem
+  qrScans        QrScanLog[]            @relation("QrTargetProfile") /// QR 스캔 기록 / Lịch sử quét QR
+  versions       ProfileVersion[] /// 프로필 버전 / Phiên bản hồ sơ
+}
+
+/// 프로필 공개 설정 / Cài đặt hiển thị hồ sơ
+enum ProfileVisibility {
+  public /// 공개 / Công khai
+  contacts_only /// 연락처만 / Chỉ liên hệ
+  private /// 비공개 / Riêng tư
+}
+
+/// 프로필 유형 / Loại hồ sơ
+enum ProfileType {
+  personal /// 개인 프로필 / Hồ sơ cá nhân
+  company /// 회사 프로필 / Hồ sơ công ty
+}
+
+/// 저장된 명함 / Danh thiếp đã lưu
+model SavedCard {
+  id         Int      @id @default(autoincrement()) /// 저장 ID / ID lưu trữ
+  user_id    Int /// 사용자 ID / ID người dùng
+  profile_id Int /// 프로필 ID / ID hồ sơ
+  created_at DateTime @default(now()) /// 저장일 / Ngày lưu
+
+  user    User        @relation(fields: [user_id], references: [id]) /// 사용자 관계 / Mối quan hệ người dùng
+  profile UserProfile @relation(fields: [profile_id], references: [id]) /// 프로필 관계 / Mối quan hệ hồ sơ
+}
+
+/// 채팅방 / Phòng chat
+model ChatRoom {
+  id         Int          @id @default(autoincrement()) /// 채팅방 ID / ID phòng chat
+  name       String? /// 채팅방 이름 / Tên phòng chat
+  type       ChatRoomType @default(private) /// 채팅방 유형 / Loại phòng chat
+  created_by Int /// 생성자 ID / ID người tạo
+  createdAt  DateTime     @default(now()) /// 생성일 / Ngày tạo
+
+  creator  User             @relation("ChatRoomCreator", fields: [created_by], references: [id]) /// 생성자 관계 / Mối quan hệ người tạo
+  members  ChatRoomMember[] /// 멤버 목록 / Danh sách thành viên
+  messages Message[] /// 메시지 목록 / Danh sách tin nhắn
+}
+
+/// 채팅방 유형 / Loại phòng chat
+enum ChatRoomType {
+  private /// 개인 채팅방 / Phòng chat riêng tư
+  group /// 그룹 채팅방 / Phòng chat nhóm
+}
+
+/// 채팅방 멤버 / Thành viên phòng chat
+model ChatRoomMember {
+  id           Int                @id @default(autoincrement()) /// 멤버 ID / ID thành viên
+  chat_room_id Int /// 채팅방 ID / ID phòng chat
+  user_id      Int /// 사용자 ID / ID người dùng
+  role         ChatRoomMemberRole @default(member) /// 멤버 역할 / Vai trò thành viên
+  joined_at    DateTime           @default(now()) /// 참여일 / Ngày tham gia
+
+  chatRoom ChatRoom @relation(fields: [chat_room_id], references: [id]) /// 채팅방 관계 / Mối quan hệ phòng chat
+  user     User     @relation(fields: [user_id], references: [id]) /// 사용자 관계 / Mối quan hệ người dùng
+}
+
+/// 채팅방 멤버 역할 / Vai trò thành viên phòng chat
+enum ChatRoomMemberRole {
+  member /// 일반 멤버 / Thành viên thường
+  admin /// 관리자 / Quản trị viên
+}
+
+/// 메시지 / Tin nhắn
+model Message {
+  id           Int         @id @default(autoincrement()) /// 메시지 ID / ID tin nhắn
+  chat_room_id Int /// 채팅방 ID / ID phòng chat
+  sender_id    Int /// 발신자 ID / ID người gửi
+  content      String /// 메시지 내용 / Nội dung tin nhắn
+  message_type MessageType @default(text) /// 메시지 유형 / Loại tin nhắn
+  sent_at      DateTime    @default(now()) /// 발송일 / Ngày gửi
+
+  chatRoom ChatRoom      @relation(fields: [chat_room_id], references: [id]) /// 채팅방 관계 / Mối quan hệ phòng chat
+  sender   User          @relation("MessageSender", fields: [sender_id], references: [id]) /// 발신자 관계 / Mối quan hệ người gửi
+  reads    MessageRead[] /// 읽음 기록 / Lịch sử đọc
+  files    MessageFile[] /// 첨부 파일 / Tệp đính kèm
+}
+
+/// 메시지 유형 / Loại tin nhắn
+enum MessageType {
+  text /// 텍스트 메시지 / Tin nhắn văn bản
+  image /// 이미지 메시지 / Tin nhắn hình ảnh
+  file /// 파일 메시지 / Tin nhắn tệp
+  location /// 위치 메시지 / Tin nhắn vị trí
+}
+
+/// 메시지 읽음 기록 / Lịch sử đọc tin nhắn
+model MessageRead {
+  id         Int      @id @default(autoincrement()) /// 읽음 ID / ID đọc
+  message_id Int /// 메시지 ID / ID tin nhắn
+  user_id    Int /// 사용자 ID / ID người dùng
+  read_at    DateTime @default(now()) /// 읽은 시간 / Thời gian đọc
+
+  message Message @relation(fields: [message_id], references: [id]) /// 메시지 관계 / Mối quan hệ tin nhắn
+  user    User    @relation(fields: [user_id], references: [id]) /// 사용자 관계 / Mối quan hệ người dùng
+}
+
+/// 메시지 첨부 파일 / Tệp đính kèm tin nhắn
+model MessageFile {
+  id          Int      @id @default(autoincrement()) /// 파일 ID / ID tệp
+  message_id  Int /// 메시지 ID / ID tin nhắn
+  file_url    String /// 파일 URL / URL tệp
+  file_type   String /// 파일 유형 / Loại tệp
+  uploaded_at DateTime @default(now()) /// 업로드일 / Ngày tải lên
+
+  message Message @relation(fields: [message_id], references: [id]) /// 메시지 관계 / Mối quan hệ tin nhắn
+}
+
+/// 사용자 관계 / Mối quan hệ người dùng
+model UserRelationship {
+  id                Int              @id @default(autoincrement()) /// 관계 ID / ID mối quan hệ
+  user_id           Int /// 사용자 ID / ID người dùng
+  target_user_id    Int /// 대상 사용자 ID / ID người dùng đích
+  relationship_type RelationshipType /// 관계 유형 / Loại mối quan hệ
+  created_at        DateTime         @default(now()) /// 생성일 / Ngày tạo
+
+  user       User @relation("RelUser", fields: [user_id], references: [id]) /// 사용자 관계 / Mối quan hệ người dùng
+  targetUser User @relation("RelTarget", fields: [target_user_id], references: [id]) /// 대상 사용자 관계 / Mối quan hệ người dùng đích
+}
+
+/// 사용자 관계 유형 / Loại mối quan hệ người dùng
+enum RelationshipType {
+  knows /// 알고 있음 / Biết
+  works_with /// 함께 일함 / Làm việc cùng
+  friend /// 친구 / Bạn bè
+  blocked /// 차단됨 / Bị chặn
+}
+
+/// 프로필 접근 요청 / Yêu cầu truy cập hồ sơ
+model ProfileAccessRequest {
+  id           Int                 @id @default(autoincrement()) /// 요청 ID / ID yêu cầu
+  profile_id   Int /// 프로필 ID / ID hồ sơ
+  requester_id Int /// 요청자 ID / ID người yêu cầu
+  owner_id     Int /// 소유자 ID / ID chủ sở hữu
+  status       AccessRequestStatus @default(pending) /// 요청 상태 / Trạng thái yêu cầu
+  requested_at DateTime            @default(now()) /// 요청일 / Ngày yêu cầu
+  responded_at DateTime? /// 응답일 / Ngày phản hồi
+
+  profile   UserProfile @relation(fields: [profile_id], references: [id]) /// 프로필 관계 / Mối quan hệ hồ sơ
+  requester User        @relation("Requester", fields: [requester_id], references: [id]) /// 요청자 관계 / Mối quan hệ người yêu cầu
+  owner     User        @relation("Owner", fields: [owner_id], references: [id]) /// 소유자 관계 / Mối quan hệ chủ sở hữu
+}
+
+/// 프로필 접근 요청 상태 / Trạng thái yêu cầu truy cập hồ sơ
+enum AccessRequestStatus {
+  pending /// 대기 중 / Đang chờ
+  approved /// 승인됨 / Đã phê duyệt
+  denied /// 거부됨 / Bị từ chối
+}
+
+/// 알림 / Thông báo
+model Notification {
+  id                     Int       @id @default(autoincrement()) /// 알림 ID / ID thông báo
+  user_id                Int /// 사용자 ID / ID người dùng
+  type                   String /// 알림 유형 / Loại thông báo
+  message                String /// 알림 메시지 / Nội dung thông báo
+  is_read                Boolean   @default(false) /// 읽음 여부 / Trạng thái đọc
+  created_at             DateTime  @default(now()) /// 생성일 / Ngày tạo
+  read_at                DateTime? /// 읽은 시간 / Thời gian đọc
+  system_notification_id Int? /// 시스템 알림 ID / ID thông báo hệ thống
+
+  user        User                @relation(fields: [user_id], references: [id]) /// 사용자 관계 / Mối quan hệ người dùng
+  systemNotif SystemNotification? @relation(fields: [system_notification_id], references: [id]) /// 시스템 알림 관계 / Mối quan hệ thông báo hệ thống
+}
+
+/// 시스템 알림 / Thông báo hệ thống
+model SystemNotification {
+  id         Int       @id @default(autoincrement()) /// 시스템 알림 ID / ID thông báo hệ thống
+  title      String /// 제목 / Tiêu đề
+  message    String /// 메시지 / Nội dung
+  created_by Int /// 생성자 ID / ID người tạo
+  created_at DateTime  @default(now()) /// 생성일 / Ngày tạo
+  expires_at DateTime? /// 만료일 / Ngày hết hạn
+
+  creator User           @relation("SystemCreatedBy", fields: [created_by], references: [id]) /// 생성자 관계 / Mối quan hệ người tạo
+  notifs  Notification[] /// 알림 목록 / Danh sách thông báo
+}
+
+/// 위치 정보 / Thông tin vị trí
+model Location {
+  id        Int      @id @default(autoincrement()) /// 위치 ID / ID vị trí
+  user_id   Int /// 사용자 ID / ID người dùng
+  latitude  Float /// 위도 / Vĩ độ
+  longitude Float /// 경도 / Kinh độ
+  shared_at DateTime @default(now()) /// 공유일 / Ngày chia sẻ
+
+  user User @relation(fields: [user_id], references: [id]) /// 사용자 관계 / Mối quan hệ người dùng
+}
+
+/// AI 프로필 점수 / Điểm hồ sơ AI
+model AiProfileScore {
+  id          Int      @id @default(autoincrement()) /// 점수 ID / ID điểm
+  user_id     Int /// 사용자 ID / ID người dùng
+  category    String /// 카테고리 / Danh mục
+  score       Float /// 점수 / Điểm số
+  explanation String /// 설명 / Giải thích
+  created_at  DateTime @default(now()) /// 생성일 / Ngày tạo
+
+  user User @relation(fields: [user_id], references: [id]) /// 사용자 관계 / Mối quan hệ người dùng
+}
+
+model SearchLog {
+  id           Int      @id @default(autoincrement())
+  user_id      Int
+  keyword      String
+  filters      Json
+  result_count Int
+  searched_at  DateTime @default(now())
+
+  user User @relation(fields: [user_id], references: [id])
+}
+
+model ProfileViewLog {
+  id         Int      @id @default(autoincrement())
+  profile_id Int
+  viewer_id  Int
+  viewed_at  DateTime @default(now())
+
+  profile UserProfile @relation(fields: [profile_id], references: [id])
+  viewer  User        @relation(fields: [viewer_id], references: [id])
+}
+
+model UserActivityLog {
+  id          Int      @id @default(autoincrement())
+  user_id     Int
+  action      String
+  ip_address  String
+  device_info String
+  created_at  DateTime @default(now())
+
+  user User @relation(fields: [user_id], references: [id])
+}
+
+model UserDevice {
+  id            Int        @id @default(autoincrement())
+  user_id       Int
+  device_token  String
+  device_type   DeviceType
+  last_login_at DateTime?
+  is_active     Boolean    @default(true)
+
+  user User @relation(fields: [user_id], references: [id])
+}
+
+/// 디바이스 유형 / Loại thiết bị
+enum DeviceType {
+  ios /// iOS 디바이스 / Thiết bị iOS
+  android /// 안드로이드 디바이스 / Thiết bị Android
+  web /// 웹 브라우저 / Trình duyệt web
+}
+
+model QrScanLog {
+  id                Int      @id @default(autoincrement())
+  scanner_id        Int
+  target_profile_id Int
+  scanned_at        DateTime @default(now())
+  location          String?
+
+  scanner       User        @relation("QrScanner", fields: [scanner_id], references: [id])
+  targetProfile UserProfile @relation("QrTargetProfile", fields: [target_profile_id], references: [id])
+}
+
+model ProfileVersion {
+  id         Int      @id @default(autoincrement())
+  profile_id Int
+  data       Json
+  updated_by Int
+  updated_at DateTime @default(now())
+
+  profile   UserProfile @relation(fields: [profile_id], references: [id])
+  updatedBy User        @relation(fields: [updated_by], references: [id])
+}
+
+model Report {
+  id               Int          @id @default(autoincrement())
+  reporter_id      Int
+  reported_user_id Int
+  reason           String
+  status           ReportStatus @default(pending)
+  created_at       DateTime     @default(now())
+  reviewed_at      DateTime?
+
+  reporter User @relation("Reporter", fields: [reporter_id], references: [id])
+  reported User @relation("Reported", fields: [reported_user_id], references: [id])
+}
+
+/// 신고 상태 / Trạng thái báo cáo
+enum ReportStatus {
+  pending /// 대기 중 / Đang chờ
+  reviewed /// 검토됨 / Đã xem xét
+  rejected /// 거부됨 / Bị từ chối
+}
+
+/// 사용자 인증 / Xác thực người dùng
+model UserVerification {
+  id           Int                @id @default(autoincrement()) /// 인증 ID / ID xác thực
+  user_id      Int /// 사용자 ID / ID người dùng
+  document_url String /// 문서 URL / URL tài liệu
+  status       VerificationStatus @default(pending) /// 인증 상태 / Trạng thái xác thực
+  submitted_at DateTime           @default(now()) /// 제출일 / Ngày nộp
+  verified_at  DateTime? /// 인증일 / Ngày xác thực
+
+  user User @relation(fields: [user_id], references: [id]) /// 사용자 관계 / Mối quan hệ người dùng
+}
+
+/// 인증 상태 / Trạng thái xác thực
+enum VerificationStatus {
+  pending /// 대기 중 / Đang chờ
+  verified /// 인증됨 / Đã xác thực
+  rejected /// 거부됨 / Bị từ chối
+}
+
+/// 회사 / Công ty
+model Company {
+  id         Int      @id @default(autoincrement()) /// 회사 ID / ID công ty
+  name       String /// 회사명 / Tên công ty
+  logo_url   String? /// 로고 URL / URL logo
+  address    String? /// 주소 / Địa chỉ
+  website    String? /// 웹사이트 / Trang web
+  industry   String? /// 업종 / Ngành nghề
+  created_by Int /// 생성자 ID / ID người tạo
+  created_at DateTime @default(now()) /// 생성일 / Ngày tạo
+
+  creator   User                  @relation("CompanyCreatedBy", fields: [created_by], references: [id]) /// 생성자 관계 / Mối quan hệ người tạo
+  members   CompanyMember[] /// 멤버 목록 / Danh sách thành viên
+  templates CompanyCardTemplate[] /// 명함 템플릿 / Mẫu danh thiếp
+  profiles  UserProfile[] /// 프로필 목록 / Danh sách hồ sơ
+}
+
+/// 회사 멤버 / Thành viên công ty
+model CompanyMember {
+  id         Int         @id @default(autoincrement()) /// 멤버 ID / ID thành viên
+  company_id Int /// 회사 ID / ID công ty
+  user_id    Int /// 사용자 ID / ID người dùng
+  role       CompanyRole @default(member) /// 멤버 역할 / Vai trò thành viên
+  joined_at  DateTime /// 참여일 / Ngày tham gia
+
+  company Company @relation(fields: [company_id], references: [id]) /// 회사 관계 / Mối quan hệ công ty
+  user    User    @relation(fields: [user_id], references: [id]) /// 사용자 관계 / Mối quan hệ người dùng
+}
+
+/// 회사 멤버 역할 / Vai trò thành viên công ty
+enum CompanyRole {
+  admin /// 관리자 / Quản trị viên
+  manager /// 매니저 / Người quản lý
+  member /// 멤버 / Thành viên
+}
+
+/// 회사 명함 템플릿 / Mẫu danh thiếp công ty
+model CompanyCardTemplate {
+  id           Int      @id @default(autoincrement()) /// 템플릿 ID / ID mẫu
+  company_id   Int /// 회사 ID / ID công ty
+  theme_name   String /// 테마명 / Tên chủ đề
+  logo_url     String? /// 로고 URL / URL logo
+  color_scheme String? /// 색상 구성 / Bảng màu
+  slogan       String? /// 슬로건 / Khẩu hiệu
+  created_at   DateTime @default(now()) /// 생성일 / Ngày tạo
+
+  company Company @relation(fields: [company_id], references: [id]) /// 회사 관계 / Mối quan hệ công ty
+}
